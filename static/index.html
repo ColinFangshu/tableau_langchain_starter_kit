@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="/static/favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="static/style.css">
-    <script src="static/script.js"></script>
     <script src="static/tableau.extensions.1.latest.min.js"></script>
 </head>
 <body>
@@ -16,13 +15,20 @@
             <p>Ask questions about your Tableau data!</p>
         </header>
         
+        <!-- Context Information Display -->
+        <div class="context-info" id="contextInfo">
+            <div class="loading">🔄 Initializing Tableau Extension...</div>
+        </div>
+        
         <div class="chat-box" id="chatBox">
             <div class="message bot">
                 Hello! Ask me anything about your Tableau data.
                 <br><br>
                 Try questions like:
                 <br>• "Show me the top customers by sales"
-                <br>• "What are the sales trends this quarter?"
+                <br>• "What are my top selling products in west region?"
+                <br><br>
+                <em>The app will automatically detect your current workbook and view context!</em>
             </div>
         </div>
         

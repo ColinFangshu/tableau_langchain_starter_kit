@@ -11,6 +11,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.prebuilt import create_react_agent
 from langchain_tableau.tools.simple_datasource_qa import initialize_simple_datasource_qa
 from utilities.prompt import AGENT_SYSTEM_PROMPT
+from utilities.datasource_finder import TableauDatasourceFinder
 
 # Load environment variables
 load_dotenv()
@@ -31,13 +32,17 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 # Request/Response models
 class ChatRequest(BaseModel):
     message: str
+    workbook_name: str = None
+    view_name: str = None
+    view_luid: str = None
 
 class ChatResponse(BaseModel):
     response: str
+    datasource_info: dict = None
 
 # Initialize your agent (same as your original code)
-def setup_agent():
-    """Initialize the Tableau LangChain agent"""
+def setup_agent(datasource_luid: str):
+    """Initialize the Tableau LangChain agent with a specific datasource"""
     
     # Initialize the Tableau data source tool
     analyze_datasource = initialize_simple_datasource_qa(
@@ -48,7 +53,7 @@ def setup_agent():
         jwt_secret=os.environ['TABLEAU_JWT_SECRET'],
         tableau_api_version=os.environ['TABLEAU_API_VERSION'],
         tableau_user=os.environ['TABLEAU_USER'],
-        datasource_luid=os.environ['DATASOURCE_LUID'],
+        datasource_luid=datasource_luid,
         tooling_llm_model="gpt-4.1-nano",
         model_provider="openai"
     )
@@ -63,8 +68,8 @@ def setup_agent():
         prompt=AGENT_SYSTEM_PROMPT
     )
 
-# Initialize agent once when app starts
-agent = setup_agent()
+# Initialize datasource finder
+datasource_finder = TableauDatasourceFinder()
 
 @app.get("/")
 def home():
@@ -79,6 +84,38 @@ def static_index():
 def chat(request: ChatRequest) -> ChatResponse:
     """Handle chat messages - this is where the AI magic happens"""
     try:
+        # Find datasource based on context
+        datasource_info = None
+        
+        if request.view_luid:
+            # If view LUID is provided, use it to find datasource
+            datasource_info = datasource_finder.find_datasource_by_view_luid(request.view_luid)
+        elif request.workbook_name:
+            # If workbook name is provided, use it to find datasource
+            datasource_info = datasource_finder.find_datasource_by_workbook(
+                request.workbook_name, 
+                request.view_name
+            )
+        else:
+            # Fallback to environment variable if no context provided
+            fallback_luid = os.environ.get('DATASOURCE_LUID')
+            if fallback_luid:
+                datasource_info = {'datasource_luid': fallback_luid}
+            else:
+                raise HTTPException(
+                    status_code=400, 
+                    detail="No datasource context provided and no fallback DATASOURCE_LUID found"
+                )
+        
+        if not datasource_info or 'datasource_luid' not in datasource_info:
+            raise HTTPException(
+                status_code=404, 
+                detail="Could not find datasource for the provided context"
+            )
+        
+        # Create agent with the found datasource
+        agent = setup_agent(datasource_info['datasource_luid'])
+        
         # Use your existing agent logic
         messages = {"messages": [("user", request.message)]}
         
@@ -90,7 +127,10 @@ def chat(request: ChatRequest) -> ChatResponse:
                 if hasattr(latest_message, 'content'):
                     response_text = latest_message.content
         
-        return ChatResponse(response=response_text)
+        return ChatResponse(
+            response=response_text,
+            datasource_info=datasource_info
+        )
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")

@@ -1,0 +1,47 @@
+query Find_Datasource_By_Workbook($workbookName: String, $viewName: String) {
+  tableauSites {
+    name
+    workbooks(filter: { name: $workbookName }) {
+      name
+      luid
+      uri
+      upstreamDatasources {
+        name
+        luid
+        uri
+        projectName
+        description
+        owner {
+          username
+          name
+          email
+        }
+        hasActiveWarning
+        extractLastRefreshTime
+        extractLastIncrementalUpdateTime
+        extractLastUpdateTime
+      }
+      views(filter: { name: $viewName }) {
+        name
+        luid
+        uri
+        upstreamDatasources {
+          name
+          luid
+          uri
+          projectName
+          description
+          owner {
+            username
+            name
+            email
+          }
+          hasActiveWarning
+          extractLastRefreshTime
+          extractLastIncrementalUpdateTime
+          extractLastUpdateTime
+        }
+      }
+    }
+  }
+}
