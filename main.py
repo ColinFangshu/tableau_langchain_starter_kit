@@ -39,12 +39,12 @@ def setup_agent(datasource_luid: str):
         tableau_api_version=os.environ['TABLEAU_API_VERSION'],
         tableau_user=os.environ['TABLEAU_USER'],
         datasource_luid=datasource_luid,
-        tooling_llm_model="gpt-4.1-nano",
+        tooling_llm_model="gpt-4o-mini",
         model_provider="openai"
     )
 
     # Create the agent
-    llm = ChatOpenAI(model="gpt-4.1", temperature=0)
+    llm = ChatOpenAI(model="gpt-4o", temperature=0)
     tools = [analyze_datasource]
 
     return create_react_agent(

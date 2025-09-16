@@ -24,7 +24,7 @@ def test_datasource_finder():
         
         # Test finding datasource by workbook name
         print("\n2. Testing workbook-based datasource lookup...")
-        workbook_name = "Superstore"  # Change this to test with your workbook
+        workbook_name = "Films of A24"  # Using a workbook owned by the same user
         
         datasource_info = finder.find_datasource_by_workbook(workbook_name)
         
